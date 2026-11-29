@@ -127,6 +127,22 @@ class StudioInheritedSearchTest extends TestCase
         $this->assertSame(['Declared', 'Through Artist'], $this->studiosFor([$this->english]));
     }
 
+    public function test_tooth_gems_is_left_out_of_the_studio_filters_but_stays_for_piercers(): void
+    {
+        $specialties = TaxonomyDimension::factory()->forEntity('body_piercer', 'specialties')->create();
+        $this->term($specialties, 'Microdermal');
+        $toothGems = $this->term($specialties, 'Tooth Gems');
+        $toothGems->update(['code' => 'BP_ESP_RES_01']);
+        $this->studio('Gem Studio', $this->professional([$toothGems], 'body_piercer'));
+        $this->studio('Other Studio');
+
+        $this->get(route('directory', ['directory' => 'estudios']))->assertOk()->assertSee('Microdermal')->assertDontSee('Tooth Gems');
+        $this->get(route('directory', ['directory' => 'body-piercers']))->assertOk()->assertSee('Tooth Gems');
+
+        // Typed into the address anyway, it does not narrow the studios.
+        $this->assertSame(['Gem Studio', 'Other Studio'], $this->studiosFor([$toothGems]));
+    }
+
     public function test_the_studio_directory_offers_the_artist_filters_and_reads_them_from_the_address(): void
     {
         $this->studio('Fine Line House', $this->professional([$this->fineLine]));

@@ -117,7 +117,9 @@ class DirectorySearch
             return [];
         }
 
-        $selected = TaxonomyTerm::query()->filterable()->whereIn('id', $this->termIds)->get();
+        $selected = TaxonomyTerm::query()->filterable()->whereIn('id', $this->termIds)
+            ->when($this->type === 'studio', fn (Builder $query) => $query->whereNotIn('code', config('stigmacult.studio_inherited_excluded_terms')))
+            ->get();
         $groups = [];
         foreach ($selected->groupBy('dimension_id') as $dimensionId => $terms) {
             $dimensionTerms = TaxonomyTerm::query()->where('dimension_id', $dimensionId)->active()->get();

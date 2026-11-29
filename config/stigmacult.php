@@ -112,6 +112,9 @@ return [
         'body_piercer' => ['procedures', 'specialties'],
     ],
 
+    // Items left out of the inherited studio filters (EST_HER_03 excludes Tooth Gems).
+    'studio_inherited_excluded_terms' => ['BP_ESP_RES_01'],
+
     // Internal dimensions (rules V4-013) and content modules: never shown as form options.
     'form_hidden_dimensions' => ['galleries', 'roles', 'association_states', 'inheritance'],
 

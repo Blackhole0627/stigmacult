@@ -30,6 +30,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('STIGMACULT · Admin')
+            ->brandLogo(asset('images/brand/logo-header-dark.png'))
+            ->darkModeBrandLogo(asset('images/brand/logo-header.webp'))
+            ->brandLogoHeight('1.6rem')
             ->favicon(asset('icons/favicon-96.png'))
             ->colors([
                 'primary' => Color::hex('#00B2A9'),
