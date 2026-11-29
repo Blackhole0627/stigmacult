@@ -26,7 +26,7 @@ trait EditsProfileData
     /** id => label, so chosen cities show their name without another query */
     public array $locationLabels = [];
 
-    /** dimension key => list of term ids */
+    /** selection key (see selectionKey()) => list of term ids */
     public array $selections = [];
 
     /**
@@ -126,26 +126,45 @@ trait EditsProfileData
     /* ---------------- master base selections ---------------- */
 
     /**
-     * Dimensions a profile type fills in its form, in the master base order.
+     * Dimensions a profile fills in its form, in the master base order: the main
+     * type first, then the second type of a combined profile, then the global ones.
      *
+     * @param  list<string>  $types  main type first
      * @return Collection<int, TaxonomyDimension>
      */
-    protected function formDimensions(string $type): Collection
+    protected function formDimensions(array $types): Collection
     {
         return TaxonomyDimension::query()
-            ->whereIn('entity', [$type, 'global'])
+            ->whereIn('entity', [...$types, 'global'])
             ->where('is_active', true)
             ->whereNotIn('key', config('stigmacult.form_hidden_dimensions'))
             ->whereHas('terms', fn ($q) => $q->selectable())
-            ->orderByRaw("CASE WHEN entity = 'global' THEN 1 ELSE 0 END")
-            ->orderBy('sort_order')
-            ->get();
+            ->get()
+            ->sortBy(fn (TaxonomyDimension $dimension) => [
+                $dimension->entity === 'global' ? 99 : array_search($dimension->entity, $types, true),
+                $dimension->sort_order,
+            ])
+            ->values();
     }
 
-    protected function validateSelection(TaxonomyDimension $dimension, bool $required = false): array
+    /**
+     * Key of a dimension in $selections. Dimensions of the main type and the global
+     * ones use their plain key ("styles"); those of the second type of a combined
+     * profile are prefixed ("body_piercer__specialties"), because both types have
+     * dimensions with the same key.
+     */
+    public function selectionKey(TaxonomyDimension $dimension, string $mainType): string
     {
-        $ids = array_values(array_unique(array_filter((array) ($this->selections[$dimension->key] ?? []))));
-        $field = 'selections.'.$dimension->key;
+        return in_array($dimension->entity, [$mainType, 'global'], true)
+            ? $dimension->key
+            : $dimension->entity.'__'.$dimension->key;
+    }
+
+    protected function validateSelection(TaxonomyDimension $dimension, string $mainType, bool $required = false): array
+    {
+        $key = $this->selectionKey($dimension, $mainType);
+        $ids = array_values(array_unique(array_filter((array) ($this->selections[$key] ?? []))));
+        $field = 'selections.'.$key;
 
         if ($required && ! $ids) {
             throw ValidationException::withMessages([$field => __('Choose at least one option.')]);
@@ -163,11 +182,12 @@ trait EditsProfileData
 
     protected function loadSelections(Profile $profile): void
     {
-        $this->initSelectionKeys($this->formDimensions($profile->type)->pluck('key')->all());
+        $this->initSelectionKeys($this->formDimensions($profile->types())
+            ->map(fn (TaxonomyDimension $dimension) => $this->selectionKey($dimension, $profile->type))->all());
 
         $profile->loadMissing('terms.dimension');
         foreach ($profile->terms as $term) {
-            $this->selections[$term->dimension->key][] = $term->id;
+            $this->selections[$this->selectionKey($term->dimension, $profile->type)][] = $term->id;
         }
     }
 

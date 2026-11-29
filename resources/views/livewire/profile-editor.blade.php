@@ -123,18 +123,31 @@
             <h2 class="display text-sm">{{ __('Details') }}</h2>
             <p class="mt-1 text-sm text-iron">{{ __('These options are what clients use in the search filters.') }}</p>
         </div>
+        @if ($other = $profile->otherProfessionalType())
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-abyss p-4 transition hover:border-iron has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
+                <input type="checkbox" wire:model.live="alsoOtherType" class="mt-0.5 size-5 accent-teal">
+                <span>
+                    <span class="block font-semibold text-white">{{ __('also_work_as.'.$other) }}</span>
+                    <span class="block text-sm text-iron">{{ __('Your profile also shows in that search, with the same subscription.') }}</span>
+                </span>
+            </label>
+        @endif
         @foreach ($sections as $section)
             @php($dimension = $section['dimension'])
-            <div>
-                <h3 class="font-semibold text-white">{{ $dimension->label() }}
+            <div wire:key="section-{{ $section['key'] }}">
+                <h3 class="font-semibold text-white">
+                    @if ($section['role'])
+                        <span class="mb-1 block text-[11px] font-normal tracking-[0.2em] text-teal uppercase">{{ $section['role'] }}</span>
+                    @endif
+                    {{ $dimension->label() }}
                     @if ($dimension->max_selections)
                         <span class="text-sm font-normal text-iron">({{ __('up to :n', ['n' => $dimension->max_selections]) }})</span>
                     @endif
                 </h3>
                 <div class="mt-3">
-                    <x-term-tree :nodes="$section['tree']" model="selections.{{ $dimension->key }}" :unit="match ($dimension->key) { 'styles' => __(':n substyles'), 'procedures' => __(':n piercing types'), default => null }" />
+                    <x-term-tree :nodes="$section['tree']" model="selections.{{ $section['key'] }}" :unit="match ($dimension->key) { 'styles' => __(':n substyles'), 'procedures' => __(':n piercing types'), default => null }" />
                 </div>
-                @error('selections.'.$dimension->key) <p class="error">{{ $message }}</p> @enderror
+                @error('selections.'.$section['key']) <p class="error">{{ $message }}</p> @enderror
             </div>
         @endforeach
         <x-save-row section="details" :saved="$saved" target="saveDetails" />

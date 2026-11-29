@@ -168,6 +168,8 @@ class Directory extends Component
 
         $dimensions = DirectorySearch::filterDimensions($this->type)->map(fn ($dimension) => [
             'dimension' => $dimension,
+            // On the studio search, the filters that come from the studio's artists say whose they are.
+            'role' => $dimension->entity !== $this->type && $dimension->entity !== 'global' ? __('From the studio\'s :type', ['type' => mb_strtolower(__('profile_type_plural.'.$dimension->entity))]) : null,
             'tree' => TaxonomyTerm::filterTree($dimension),
         ]);
 

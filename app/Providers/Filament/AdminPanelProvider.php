@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('STIGMACULT · Admin')
-            ->favicon(asset('favicon.svg'))
+            ->favicon(asset('icons/favicon-96.png'))
             ->colors([
                 'primary' => Color::hex('#00B2A9'),
                 'gray' => Color::Zinc,

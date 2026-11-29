@@ -28,9 +28,10 @@
     <meta property="og:title" content="{{ $seo->title }}">
     @if ($seo->description)<meta property="og:description" content="{{ $seo->description }}">@endif
     <meta property="og:url" content="{{ $seo->canonical }}">
-    @if ($seo->image)<meta property="og:image" content="{{ $seo->image }}">@endif
+    <meta property="og:image" content="{{ $seo->image ?? asset('images/brand/og-default.png') }}">
     <meta name="theme-color" content="#050505">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ asset('icons/favicon-96.png') }}" type="image/png" sizes="96x96">
     <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     @if ($seo->jsonLd)
@@ -45,7 +46,7 @@
     <header x-data="{ open: false }" class="sticky top-0 z-40 border-b border-line/80 bg-ink/90 backdrop-blur">
         <div class="container-page flex h-16 items-center justify-between gap-4">
             <a href="{{ route('home') }}" class="shrink-0" aria-label="STIGMACULT">
-                <x-logo class="text-[15px] sm:text-lg" />
+                <x-logo class="h-[22px] sm:h-7" />
             </a>
 
             <nav class="hidden items-center gap-5 text-sm lg:flex" aria-label="{{ __('Explore') }}">
@@ -117,8 +118,7 @@
     <footer class="mt-24 border-t border-line bg-abyss/40">
         <div class="container-page grid gap-10 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
             <div>
-                <x-logo class="text-base" />
-                <p class="mt-4 text-[11px] tracking-[0.3em] text-iron uppercase">Mod · Body Art · Culture</p>
+                <x-logo tagline class="h-9" />
                 <p class="mt-4 max-w-xs text-iron">{{ __('Tattoo artists, body piercers and studios in Brazil and Portugal, organised by style, technique and city.') }}</p>
             </div>
             <div>
@@ -144,7 +144,13 @@
         </div>
         <div class="border-t border-line">
             <div class="container-page flex flex-col gap-3 py-5 text-xs text-iron sm:flex-row sm:items-center sm:justify-between">
-                <p>© {{ date('Y') }} STIGMACULT</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <p>© {{ date('Y') }} STIGMACULT</p>
+                    @foreach (\App\Models\LegalPage::published() as $legalPage)
+                        <a href="{{ $legalPage->url() }}" class="hover:text-white">{{ $legalPage->label(attribute: 'title') }}</a>
+                    @endforeach
+                    <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener" class="hover:text-white">{{ __('Complaints book') }}</a>
+                </div>
                 @if (count($enabled) > 1)
                     <div class="flex flex-wrap gap-3">
                         @foreach ($enabled as $code)

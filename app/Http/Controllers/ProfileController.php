@@ -87,21 +87,29 @@ class ProfileController
 
     /**
      * Selected items grouped by dimension, only public ones, in the master base order.
+     * A combined profile lists its main type first and names the role on the other
+     * type's groups (both types have "Especialidades", for example).
      *
      * @return list<array{dimension: string, key: string, terms: list<string>}>
      */
     private function termGroups(Profile $profile): array
     {
         $terms = $profile->terms->filter(fn ($t) => $t->status === 'active' && $t->is_public)->sortBy('sort_order');
-        $dimensions = TaxonomyDimension::query()->whereIn('id', $terms->pluck('dimension_id'))->orderBy('sort_order')->get();
+        $types = $profile->types();
+        $dimensions = TaxonomyDimension::query()->whereIn('id', $terms->pluck('dimension_id'))->get()
+            ->sortBy(fn (TaxonomyDimension $dimension) => [
+                $dimension->entity === 'global' ? 99 : (int) array_search($dimension->entity, $types, true),
+                $dimension->sort_order,
+            ]);
 
         $groups = [];
         foreach ($dimensions as $dimension) {
             if (in_array($dimension->key, ['galleries', 'roles', 'association_states', 'inheritance'], true)) {
                 continue;
             }
+            $secondRole = $profile->isCombined() && $dimension->entity === $profile->secondary_type;
             $groups[] = [
-                'dimension' => $dimension->label(),
+                'dimension' => $dimension->label().($secondRole ? ' · '.__('profile_type.'.$dimension->entity) : ''),
                 'key' => $dimension->key,
                 'terms' => $terms->where('dimension_id', $dimension->id)->map(fn ($t) => $t->label())->values()->all(),
             ];

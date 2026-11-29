@@ -52,17 +52,20 @@ class SeoController
             foreach (array_filter([$profile->baseLocation, ...$profile->serviceAreas]) as $city) {
                 array_push($places, ...$city->lineage());
             }
-            $mainTerms = [null];
-            foreach ($profile->terms as $term) {
-                foreach ($this->termWithFamilies($term, $termCache) as $candidate) {
-                    if (DirectoryUrl::isPathTerm($candidate, $profile->type)) {
-                        $mainTerms[] = $candidate;
+            // A combined profile (tattoo artist and body piercer) fills the pages of both types.
+            foreach ($profile->types() as $type) {
+                $mainTerms = [null];
+                foreach ($profile->terms as $term) {
+                    foreach ($this->termWithFamilies($term, $termCache) as $candidate) {
+                        if (DirectoryUrl::isPathTerm($candidate, $type)) {
+                            $mainTerms[] = $candidate;
+                        }
                     }
                 }
-            }
-            foreach ($places as $place) {
-                foreach ($mainTerms as $term) {
-                    $combos[$profile->type.'|'.($place?->id).'|'.($term?->id)] = [$profile->type, $place, $term];
+                foreach ($places as $place) {
+                    foreach ($mainTerms as $term) {
+                        $combos[$type.'|'.($place?->id).'|'.($term?->id)] = [$type, $place, $term];
+                    }
                 }
             }
         }

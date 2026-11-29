@@ -105,6 +105,13 @@ return [
         'studio' => 'services',
     ],
 
+    // Studio search filters inherited from the studio's confirmed artists (EST_HER_01..03),
+    // shown after the studio's own services, in this order.
+    'studio_inherited_dimensions' => [
+        'tattoo_artist' => ['styles', 'techniques', 'specialties'],
+        'body_piercer' => ['procedures', 'specialties'],
+    ],
+
     // Internal dimensions (rules V4-013) and content modules: never shown as form options.
     'form_hidden_dimensions' => ['galleries', 'roles', 'association_states', 'inheritance'],
 

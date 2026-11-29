@@ -1,14 +1,17 @@
 {{--
     Search / home card. The picture is the first portfolio piece when there is one
     (the work sells the artist), otherwise the profile photo.
+    `type` is the directory the card is shown in: a tattoo artist who also pierces
+    shows piercings in the piercer search and styles in the tattoo search.
 --}}
-@props(['profile'])
+@props(['profile', 'type' => null])
 @php
     $work = $profile->relationLoaded('featuredWork') ? $profile->featuredWork : null;
     $picture = $work?->images->first()?->thumbUrl() ?? $profile->avatarUrl();
-    $mainKey = config('stigmacult.signup_dimension.'.$profile->type);
+    $tagType = $type && $profile->hasType($type) ? $type : $profile->type;
+    $mainKey = config('stigmacult.signup_dimension.'.$tagType);
     $tags = $profile->relationLoaded('terms')
-        ? $profile->terms->filter(fn ($t) => $t->relationLoaded('dimension') && $t->dimension?->key === $mainKey)->take(2)
+        ? $profile->terms->filter(fn ($t) => $t->relationLoaded('dimension') && $t->dimension?->entity === $tagType && $t->dimension->key === $mainKey)->take(2)
         : collect();
 @endphp
 <a href="{{ $profile->publicUrl() }}" {{ $attributes->merge(['class' => 'group card relative block overflow-hidden transition hover:-translate-y-0.5 hover:border-teal/60']) }}>

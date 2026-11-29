@@ -137,6 +137,10 @@
                 </div>
             @endforeach
         </div>
+        <p class="mt-6 text-center text-sm text-steel">
+            {{ __('Do you tattoo and pierce?') }}
+            <a href="{{ route('onboarding', ['tipo' => \App\Models\Profile::COMBINED]) }}" class="link">{{ __('Create one profile with both') }}</a>
+        </p>
     </section>
 
     {{-- Subscription and fair search, in one place --}}

@@ -18,7 +18,7 @@ class AdminAccessTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
 
         $admin = User::factory()->create(['is_admin' => true]);
-        foreach (['/admin', '/admin/taxonomy-terms', '/admin/locations', '/admin/profiles', '/admin/subscriptions', '/admin/users', '/admin/settings', '/admin/taxonomy-dimensions', '/admin/works', '/admin/plans', '/admin/plans/create', '/admin/backups'] as $page) {
+        foreach (['/admin', '/admin/taxonomy-terms', '/admin/locations', '/admin/profiles', '/admin/subscriptions', '/admin/users', '/admin/settings', '/admin/taxonomy-dimensions', '/admin/works', '/admin/plans', '/admin/plans/create', '/admin/backups', '/admin/legal-pages'] as $page) {
             $this->actingAs($admin)->get($page)->assertOk();
         }
     }

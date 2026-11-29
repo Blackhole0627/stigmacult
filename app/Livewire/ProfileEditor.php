@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Livewire\Concerns\EditsProfileData;
 use App\Models\Profile;
+use App\Models\TaxonomyDimension;
 use App\Models\TaxonomyTerm;
 use App\Services\ProfileMedia;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +56,9 @@ class ProfileEditor extends Component
 
     public bool $address_public = false;
 
+    /** A tattoo artist who also pierces (or the other way round): one profile, both directories. */
+    public bool $alsoOtherType = false;
+
     public $avatar = null;
 
     public $cover = null;
@@ -76,6 +80,7 @@ class ProfileEditor extends Component
             $this->{$field} = (string) $profile->{$field};
         }
         $this->address_public = (bool) $profile->address_public;
+        $this->alsoOtherType = $profile->isCombined();
         $this->loadLocations($profile);
         $this->loadSelections($profile);
     }
@@ -121,20 +126,43 @@ class ProfileEditor extends Component
         $this->done($profile, 'cities');
     }
 
+    /** Showing or hiding the options of the second role, before saving. */
+    public function updatedAlsoOtherType(): void
+    {
+        $profile = $this->profile();
+        $this->initSelectionKeys($this->formDimensions($this->editedTypes($profile))
+            ->map(fn (TaxonomyDimension $dimension) => $this->selectionKey($dimension, $profile->type))->all());
+    }
+
+    /**
+     * Types whose options the form shows: the main one, plus the other professional
+     * type while "I also work as..." is ticked.
+     *
+     * @return list<string>
+     */
+    private function editedTypes(Profile $profile): array
+    {
+        $other = $profile->otherProfessionalType();
+
+        return $this->alsoOtherType && $other ? [$profile->type, $other] : [$profile->type];
+    }
+
     public function saveDetails(): void
     {
         $this->resetErrorBag();
 
         $profile = $this->profile();
-        $dimensions = $this->formDimensions($profile->type);
-        $main = config("stigmacult.signup_dimension.{$profile->type}");
+        $types = $this->editedTypes($profile);
+        $mainDimensions = collect($types)->map(fn (string $type) => $type.'.'.config("stigmacult.signup_dimension.{$type}"))->all();
 
         $chosen = [];
-        foreach ($dimensions as $dimension) {
-            $chosen[$dimension->id] = [$dimension, $this->validateSelection($dimension, required: $dimension->key === $main)];
+        foreach ($this->formDimensions($types) as $dimension) {
+            $required = in_array($dimension->entity.'.'.$dimension->key, $mainDimensions, true);
+            $chosen[$dimension->id] = [$dimension, $this->validateSelection($dimension, $profile->type, $required)];
         }
 
-        DB::transaction(function () use ($profile, $chosen) {
+        DB::transaction(function () use ($profile, $chosen, $types) {
+            $profile->setSecondaryType($types[1] ?? null);
             foreach ($chosen as [$dimension, $ids]) {
                 $profile->syncDimension($dimension, $ids);
             }
@@ -192,9 +220,12 @@ class ProfileEditor extends Component
     public function render()
     {
         $profile = $this->profile();
-        $sections = $this->formDimensions($profile->type)->map(fn ($d) => [
-            'dimension' => $d,
-            'tree' => TaxonomyTerm::selectableTree($d),
+        $types = $this->editedTypes($profile);
+        $sections = $this->formDimensions($types)->map(fn (TaxonomyDimension $dimension) => [
+            'dimension' => $dimension,
+            'key' => $this->selectionKey($dimension, $profile->type),
+            'role' => count($types) > 1 && $dimension->entity !== 'global' ? __('profile_type.'.$dimension->entity) : null,
+            'tree' => TaxonomyTerm::selectableTree($dimension),
         ]);
 
         return view('livewire.profile-editor', [

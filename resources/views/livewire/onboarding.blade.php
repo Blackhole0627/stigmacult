@@ -19,8 +19,8 @@
 
             <fieldset>
                 <legend class="label">{{ __('I am') }}</legend>
-                <div class="grid gap-3 sm:grid-cols-3">
-                    @foreach (\App\Models\Profile::TYPES as $t)
+                <div class="grid gap-3 sm:grid-cols-2">
+                    @foreach (\App\Livewire\Onboarding::typeOptions() as $t)
                         <label class="cursor-pointer">
                             <input type="radio" wire:model.live="type" value="{{ $t }}" class="peer sr-only">
                             <span class="card flex h-full flex-col gap-1 p-4 transition peer-checked:border-teal peer-checked:bg-teal-soft peer-focus-visible:ring-2 peer-focus-visible:ring-teal/50 hover:border-iron">
@@ -58,7 +58,12 @@
                 </div>
                 <label class="flex items-start gap-3 text-sm">
                     <input type="checkbox" wire:model="acceptTerms" class="mt-0.5 size-5 accent-teal">
-                    <span>{{ __('I accept the terms of use and the privacy policy.') }}</span>
+                    @php($terms = \App\Models\LegalPage::publishedByKey('terms'))
+                    @php($privacy = \App\Models\LegalPage::publishedByKey('privacy'))
+                    <span>{!! __('I accept the :terms and the :privacy.', [
+                        'terms' => $terms ? '<a href="'.e($terms->url()).'" target="_blank" class="link">'.e(__('terms of use')).'</a>' : e(__('terms of use')),
+                        'privacy' => $privacy ? '<a href="'.e($privacy->url()).'" target="_blank" class="link">'.e(__('privacy policy')).'</a>' : e(__('privacy policy')),
+                    ]) !!}</span>
                 </label>
                 @error('acceptTerms') <p class="error">{{ $message }}</p> @enderror
             @endguest
@@ -118,15 +123,22 @@
     @endif
 
     {{-- STEP 3: main styles / piercings / studio services --}}
-    @if ($step === 3 && $dimension)
+    @if ($step === 3 && $mains->isNotEmpty())
         <form wire:submit="saveMain" class="space-y-6">
             <div>
                 <h1 class="display text-xl">{{ __('signup_step3_title.'.$type) }}</h1>
                 <p class="mt-2 text-sm text-steel/80">{{ __('signup_step3_hint.'.$type) }}</p>
             </div>
 
-            <x-term-tree :nodes="$tree" model="selections.{{ $dimension->key }}" :unit="match ($dimension->key) { 'styles' => __(':n substyles'), 'procedures' => __(':n piercing types'), default => null }" />
-            @error('selections.'.$dimension->key) <p class="error">{{ $message }}</p> @enderror
+            @foreach ($mains as $main)
+                <div wire:key="main-{{ $main['key'] }}" class="space-y-3">
+                    @if ($main['title'])
+                        <h2 class="display pt-2 text-sm text-teal">{{ $main['title'] }}</h2>
+                    @endif
+                    <x-term-tree :nodes="$main['tree']" model="selections.{{ $main['key'] }}" :unit="match ($main['dimension']->key) { 'styles' => __(':n substyles'), 'procedures' => __(':n piercing types'), default => null }" />
+                    @error('selections.'.$main['key']) <p class="error">{{ $message }}</p> @enderror
+                </div>
+            @endforeach
 
             <div class="flex items-center justify-between pt-2">
                 <button type="button" wire:click="back" class="text-sm text-iron hover:text-white">← {{ __('Back') }}</button>

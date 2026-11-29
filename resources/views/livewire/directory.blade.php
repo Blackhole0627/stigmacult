@@ -85,7 +85,11 @@
                     @php($active = collect($section['tree'])->flatten()->filter(fn ($n) => $n instanceof \App\Models\TaxonomyTerm)->pluck('id')->intersect($termIds)->count())
                     <div x-data="{ open: {{ $loop->first || $active ? 'true' : 'false' }} }" class="border-t border-line pt-5">
                         <button type="button" @click="open = !open" class="flex w-full items-center justify-between text-left" :aria-expanded="open">
-                            <span class="text-sm font-semibold text-white">{{ $dimension->label() }}
+                            <span class="text-sm font-semibold text-white">
+                                @if ($section['role'])
+                                    <span class="mb-0.5 block text-[10px] font-normal tracking-[0.2em] text-teal uppercase">{{ $section['role'] }}</span>
+                                @endif
+                                {{ $dimension->label() }}
                                 @if ($active)
                                     <span class="ml-1 rounded-full bg-teal px-1.5 text-[11px] text-ink">{{ $active }}</span>
                                 @endif
@@ -133,7 +137,7 @@
                 @if ($results->isNotEmpty())
                     <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
                         @foreach ($results as $profile)
-                            <x-profile-card :profile="$profile" wire:key="p-{{ $profile->id }}" />
+                            <x-profile-card :profile="$profile" :type="$type" wire:key="p-{{ $profile->id }}" />
                         @endforeach
                     </div>
 

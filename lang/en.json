@@ -5,7 +5,6 @@
     "signup_step3_title.body_piercer": "Which piercings do you do?",
     "signup_step3_title.studio": "What does the studio offer?",
     "signup_step3_title.tattoo_artist": "Which styles do you do?",
-
     "association_status.pending": "Pending",
     "association_status.active": "Active",
     "association_status.declined": "Declined",
@@ -36,5 +35,11 @@
     "work_status.hidden": "Hidden",
     "work_status.available": "Available",
     "work_status.reserved": "Reserved",
-    "work_status.completed": "Done"
+    "work_status.completed": "Done",
+    "profile_type.tattoo_artist_body_piercer": "Tattoo artist & body piercer",
+    "profile_type_hint.tattoo_artist_body_piercer": "I tattoo and also pierce, in one profile",
+    "signup_step3_title.tattoo_artist_body_piercer": "Which styles and piercings do you do?",
+    "signup_step3_hint.tattoo_artist_body_piercer": "Tick at least one style and one piercing. Techniques, specialties and jewellery can be added later.",
+    "also_work_as.body_piercer": "I am also a body piercer",
+    "also_work_as.tattoo_artist": "I am also a tattoo artist"
 }

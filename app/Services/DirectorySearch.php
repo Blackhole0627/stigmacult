@@ -16,6 +16,11 @@ use Illuminate\Support\Collection;
  * Rules from the spreadsheet: OR inside one dimension, AND between dimensions.
  * A family includes everything below it. Only public profiles are listed and
  * the order never depends on plan or payment (completeness, then newest).
+ *
+ * Studios are also found by what their artists do ("herança dinâmica", EST_HER_01..04):
+ * tattoo and piercing filters match a studio when one of its confirmed, public
+ * professionals has them, and all filters of one professional type must be met by
+ * the same professional. Languages count the studio's own and its professionals'.
  */
 class DirectorySearch
 {
@@ -33,7 +38,7 @@ class DirectorySearch
     {
         $query = Profile::query()
             ->publiclyVisible()
-            ->where('type', $this->type);
+            ->ofType($this->type);
 
         if ($this->location) {
             $query->where(fn (Builder $query) => $query
@@ -41,8 +46,31 @@ class DirectorySearch
                 ->orWhereHas('serviceAreas', fn (Builder $query) => self::within($query, $this->location)));
         }
 
-        foreach ($this->matchingIdsByDimension() as $ids) {
-            $query->whereHas('terms', fn (Builder $query) => $query->whereIn('taxonomy_terms.id', $ids));
+        $groups = $this->matchingIdsByDimension();
+        $entities = TaxonomyDimension::query()->whereIn('id', array_keys($groups))->pluck('entity', 'id');
+        $inherited = [];
+
+        foreach ($groups as $dimensionId => $ids) {
+            $entity = $entities[$dimensionId] ?? null;
+            $hasTerms = fn (Builder $query) => $query->whereHas('terms', fn (Builder $query) => $query->whereIn('taxonomy_terms.id', $ids));
+
+            if ($this->type === 'studio' && in_array($entity, Profile::PROFESSIONAL_TYPES, true)) {
+                $inherited[$entity][] = $hasTerms;
+            } elseif ($this->type === 'studio' && $entity === 'global') {
+                $query->where(fn (Builder $query) => $hasTerms($query)
+                    ->orWhereHas('professionals', fn (Builder $query) => $hasTerms($query->publiclyVisible())));
+            } else {
+                $hasTerms($query);
+            }
+        }
+
+        foreach ($inherited as $entity => $constraints) {
+            $query->whereHas('professionals', function (Builder $query) use ($entity, $constraints) {
+                $query->publiclyVisible()->ofType($entity);
+                foreach ($constraints as $constraint) {
+                    $constraint($query);
+                }
+            });
         }
 
         if (trim($this->name) !== '') {
@@ -111,19 +139,38 @@ class DirectorySearch
 
     /**
      * Dimensions offered as filters for a profile type, in the master base order.
+     * Studios get, right after their services, the dimensions they inherit from
+     * their artists (config stigmacult.studio_inherited_dimensions).
      *
      * @return Collection<int, TaxonomyDimension>
      */
     public static function filterDimensions(string $type): Collection
     {
+        $inherited = $type === 'studio' ? config('stigmacult.studio_inherited_dimensions') : [];
+
         return TaxonomyDimension::query()
-            ->whereIn('entity', [$type, 'global'])
+            ->where(function (Builder $query) use ($type, $inherited) {
+                $query->whereIn('entity', [$type, 'global']);
+                foreach ($inherited as $entity => $keys) {
+                    $query->orWhere(fn (Builder $query) => $query->where('entity', $entity)->whereIn('key', $keys));
+                }
+            })
             ->where('is_active', true)
             ->whereNotIn('key', config('stigmacult.form_hidden_dimensions'))
             ->whereHas('terms', fn ($query) => $query->filterable())
-            ->orderByRaw("CASE WHEN entity = 'global' THEN 1 ELSE 0 END")
-            ->orderBy('sort_order')
-            ->get();
+            ->get()
+            ->sortBy(function (TaxonomyDimension $dimension) use ($type, $inherited) {
+                $group = match (true) {
+                    $dimension->entity === 'global' => 9,
+                    $dimension->entity !== $type => 2 + array_search($dimension->entity, array_keys($inherited), true),
+                    $dimension->key === config("stigmacult.signup_dimension.{$type}") => 0,
+                    default => 5,
+                };
+                $position = $dimension->entity === $type ? 0 : (int) array_search($dimension->key, $inherited[$dimension->entity] ?? [], true);
+
+                return [$group, $position, $dimension->sort_order];
+            })
+            ->values();
     }
 
     /**
@@ -133,7 +180,7 @@ class DirectorySearch
      */
     public static function popularCities(string $type, ?Location $within = null, int $limit = 12): Collection
     {
-        $counts = Profile::query()->publiclyVisible()->where('type', $type)
+        $counts = Profile::query()->publiclyVisible()->ofType($type)
             ->when($within, fn (Builder $query) => $query->whereHas('baseLocation', fn (Builder $query) => self::within($query, $within)))
             ->selectRaw('base_location_id, count(*) as total')
             ->groupBy('base_location_id')

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PlaceSearchController;
 use App\Http\Controllers\ProfessionalsController;
@@ -52,6 +53,9 @@ Route::prefix('{locale}')->where(['locale' => $localePattern])->group(function (
         Route::get('/painel/perfil/{profile}/vinculos', AssociationsManager::class)->name('profiles.links');
         Route::get('/painel/perfil/{profile}/assinatura', BillingManager::class)->name('profiles.billing');
     });
+
+    // Terms, privacy policy and legal information (written in the admin). Before the profile route, which also has two segments.
+    Route::get('/legal/{page}', LegalPageController::class)->where(['page' => '[a-z0-9-]+'])->name('legal');
 
     // Directory and SEO landing pages, e.g. /pt-br/tatuadores/brasil/sao-paulo/sao-paulo/fine-line
     Route::get('/{directory}/{path?}', Directory::class)

@@ -57,6 +57,9 @@ class ProfileResource extends Resource
             Section::make('Perfil')->columns(3)->schema([
                 TextInput::make('name')->label('Nome público')->required()->maxLength(120),
                 Select::make('type')->label('Tipo')->options(self::TYPES)->required()->disabledOn('edit'),
+                Select::make('secondary_type')->label('Também atua como')->options(self::TYPES)->placeholder('Não')
+                    ->disabled()->dehydrated(false)->visibleOn('edit')
+                    ->helperText('O próprio profissional liga ou desliga em Editar perfil.'),
                 Select::make('status')->label('Estado')->options(self::STATUSES)->required()
                     ->helperText('Suspenso esconde o perfil mesmo com assinatura ativa.'),
                 Select::make('user_id')->label('Conta')->relationship('user', 'email')->searchable()->required(),
@@ -104,7 +107,8 @@ class ProfileResource extends Resource
                 ImageColumn::make('avatar_path')->label('')->disk('public')->circular()->size(36),
                 TextColumn::make('name')->label('Nome')->searchable()->sortable()
                     ->description(fn (Profile $r) => $r->user?->email),
-                TextColumn::make('type')->label('Tipo')->badge()->formatStateUsing(fn ($state) => self::TYPES[$state] ?? $state),
+                TextColumn::make('type')->label('Tipo')->badge()
+                    ->formatStateUsing(fn ($state, Profile $r) => collect($r->types())->map(fn ($type) => self::TYPES[$type] ?? $type)->implode(' + ')),
                 TextColumn::make('baseLocation')->label('Cidade base')
                     ->state(fn (Profile $r) => $r->baseLocation?->fullLabel('pt_BR'))->placeholder('—'),
                 TextColumn::make('status')->label('Estado')->badge()
@@ -120,7 +124,8 @@ class ProfileResource extends Resource
                 TextColumn::make('created_at')->label('Criado')->date('d/m/Y')->sortable()->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('type')->label('Tipo')->options(self::TYPES),
+                SelectFilter::make('type')->label('Tipo')->options(self::TYPES)
+                    ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $query, string $type) => $query->ofType($type))),
                 SelectFilter::make('status')->label('Estado')->options(self::STATUSES),
                 TernaryFilter::make('subscribed')->label('Assinatura ativa')
                     ->queries(

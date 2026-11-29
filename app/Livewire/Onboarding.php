@@ -9,6 +9,7 @@ use App\Models\TaxonomyTerm;
 use App\Models\User;
 use App\Services\ProfileMedia;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -24,7 +25,8 @@ use Livewire\WithFileUploads;
  * everything else goes to "complete your profile" in the panel.
  *
  * 1. Account and profile type   2. Base city + service cities
- * 3. Main styles (or piercings / studio services)   4. Photo, short bio, contact
+ * 3. Main styles (or piercings / studio services; both for a tattoo artist who also pierces)
+ * 4. Photo, short bio, contact
  *
  * Progress is saved after every step, so the user can stop and come back.
  */
@@ -39,7 +41,7 @@ class Onboarding extends Component
 
     public ?int $profileId = null;
 
-    // Step 1
+    // Step 1: a profile type, or Profile::COMBINED for a tattoo artist who is also a body piercer
     public string $type = '';
 
     public string $name = '';
@@ -83,7 +85,7 @@ class Onboarding extends Component
 
         // Coming from a card on the professionals page (?tipo=studio).
         $type = (string) request()->query('tipo');
-        if (array_key_exists($type, config('stigmacult.profile_types'))) {
+        if (in_array($type, self::typeOptions(), true)) {
             $this->type = $type;
         }
     }
@@ -91,7 +93,7 @@ class Onboarding extends Component
     private function resume(Profile $profile): void
     {
         $this->profileId = $profile->id;
-        $this->type = $profile->type;
+        $this->type = $profile->isCombined() ? Profile::COMBINED : $profile->type;
         $this->name = $profile->name;
         $this->step = max(2, min(self::STEPS, $profile->onboarding_step));
         $this->loadLocations($profile);
@@ -99,6 +101,30 @@ class Onboarding extends Component
         foreach (['headline', 'bio', 'instagram', 'whatsapp', 'phone', 'public_email', 'website', 'address'] as $field) {
             $this->{$field} = (string) $profile->{$field};
         }
+    }
+
+    /**
+     * The cards of step 1.
+     *
+     * @return list<string>
+     */
+    public static function typeOptions(): array
+    {
+        return ['tattoo_artist', 'body_piercer', Profile::COMBINED, 'studio'];
+    }
+
+    /**
+     * Profile types behind the chosen card, main type first.
+     *
+     * @return list<string>
+     */
+    public function profileTypes(): array
+    {
+        return match (true) {
+            $this->type === Profile::COMBINED => Profile::PROFESSIONAL_TYPES,
+            in_array($this->type, Profile::TYPES, true) => [$this->type],
+            default => [],
+        };
     }
 
     public function profile(): ?Profile
@@ -113,7 +139,7 @@ class Onboarding extends Component
         $this->resetErrorBag();
 
         $rules = [
-            'type' => ['required', Rule::in(Profile::TYPES)],
+            'type' => ['required', Rule::in(self::typeOptions())],
             'name' => ['required', 'string', 'min:2', 'max:120'],
         ];
 
@@ -151,8 +177,10 @@ class Onboarding extends Component
             if ($profile) {
                 $profile->update(['name' => $this->name]);
             } else {
+                [$type, $secondaryType] = $this->profileTypes() + [null, null];
                 $profile = $user->profiles()->create([
-                    'type' => $this->type,
+                    'type' => $type,
+                    'secondary_type' => $secondaryType,
                     'name' => $this->name,
                     'onboarding_step' => 2,
                 ]);
@@ -173,32 +201,36 @@ class Onboarding extends Component
         $profile = $this->profile();
         $this->saveLocations($profile);
         $profile->update(['onboarding_step' => max($profile->onboarding_step, 3)]);
-        if ($dimension = $this->mainDimension()) {
-            $this->initSelectionKeys([$dimension->key]);
-        }
+        $this->initSelectionKeys($this->mainDimensions()
+            ->map(fn (TaxonomyDimension $dimension) => $this->selectionKey($dimension, $profile->type))->all());
         $this->step = 3;
     }
 
     /* ---------------- Step 3: main styles ---------------- */
 
-    public function mainDimension(): ?TaxonomyDimension
+    /**
+     * The main dimension of each chosen type: styles, piercings or studio services.
+     *
+     * @return Collection<int, TaxonomyDimension>
+     */
+    public function mainDimensions(): Collection
     {
-        if (! in_array($this->type, Profile::TYPES, true)) {
-            return null;
-        }
-
-        return TaxonomyDimension::for($this->type, config("stigmacult.signup_dimension.{$this->type}"));
+        return collect($this->profileTypes())
+            ->map(fn (string $type) => TaxonomyDimension::for($type, config("stigmacult.signup_dimension.{$type}")))
+            ->filter()
+            ->values();
     }
 
     public function saveMain(): void
     {
         $this->resetErrorBag();
 
-        $dimension = $this->mainDimension();
-        $ids = $this->validateSelection($dimension, required: true);
-
         $profile = $this->profile();
-        $profile->syncDimension($dimension, $ids);
+        $chosen = $this->mainDimensions()->map(fn (TaxonomyDimension $dimension) => [$dimension, $this->validateSelection($dimension, $profile->type, required: true)]);
+
+        foreach ($chosen as [$dimension, $ids]) {
+            $profile->syncDimension($dimension, $ids);
+        }
         $profile->update(['onboarding_step' => max($profile->onboarding_step, 4)]);
         $this->step = 4;
     }
@@ -261,9 +293,16 @@ class Onboarding extends Component
 
     public function render()
     {
+        $mainType = $this->profileTypes()[0] ?? '';
+        $combined = count($this->profileTypes()) > 1;
+
         return view('livewire.onboarding', [
-            'tree' => $this->step === 3 && $this->mainDimension() ? TaxonomyTerm::selectableTree($this->mainDimension()) : collect(),
-            'dimension' => $this->mainDimension(),
+            'mains' => $this->step !== 3 ? collect() : $this->mainDimensions()->map(fn (TaxonomyDimension $dimension) => [
+                'dimension' => $dimension,
+                'key' => $this->selectionKey($dimension, $mainType),
+                'title' => $combined ? $dimension->label() : null,
+                'tree' => TaxonomyTerm::selectableTree($dimension),
+            ]),
         ])->title(__('Create your profile'));
     }
 }

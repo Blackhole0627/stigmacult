@@ -91,3 +91,19 @@
 @utility link {
     @apply text-teal underline-offset-4 hover:underline;
 }
+/* Text written in the admin editor (legal pages). */
+@utility legal-text {
+    @apply text-[15px] leading-relaxed text-steel;
+
+    & h2 { @apply mt-10 mb-3 font-display text-lg tracking-[0.04em] text-white uppercase; }
+    & h3 { @apply mt-8 mb-2 font-semibold text-white; }
+    & p { @apply mb-4; }
+    & ul { @apply mb-4 list-disc space-y-1.5 pl-6; }
+    & ol { @apply mb-4 list-decimal space-y-1.5 pl-6; }
+    & a { @apply text-teal underline underline-offset-4; }
+    & strong { @apply font-semibold text-white; }
+    & blockquote { @apply my-6 border-l-2 border-teal pl-4 text-iron; }
+    & hr { @apply my-10 border-line; }
+    & table { @apply mb-6 w-full text-left text-sm; }
+    & th, & td { @apply border border-line px-3 py-2 align-top; }
+}

@@ -23,6 +23,12 @@ class Profile extends Model
 
     public const TYPES = ['tattoo_artist', 'body_piercer', 'studio'];
 
+    /** Types that can be combined on one profile (an artist who also pierces). */
+    public const PROFESSIONAL_TYPES = ['tattoo_artist', 'body_piercer'];
+
+    /** Signup option for a profile that is both: main type tattoo artist, second type body piercer. */
+    public const COMBINED = 'tattoo_artist_body_piercer';
+
     public const STATUSES = ['draft', 'published', 'suspended'];
 
     protected $guarded = ['id'];
@@ -130,6 +136,58 @@ class Profile extends Model
         return $this->type === 'studio';
     }
 
+    /**
+     * Every role of the profile: the main type first, then the second one if any.
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_values(array_filter([$this->type, $this->secondary_type]));
+    }
+
+    public function hasType(string $type): bool
+    {
+        return in_array($type, $this->types(), true);
+    }
+
+    public function isCombined(): bool
+    {
+        return $this->secondary_type !== null;
+    }
+
+    /** The professional type this profile could add (tattoo artist <-> body piercer), or null for studios. */
+    public function otherProfessionalType(): ?string
+    {
+        return in_array($this->type, self::PROFESSIONAL_TYPES, true)
+            ? current(array_diff(self::PROFESSIONAL_TYPES, [$this->type]))
+            : null;
+    }
+
+    /**
+     * Turns the second role on or off. Turning it off removes the options picked
+     * for that role, so the profile stops showing in its directory filters.
+     */
+    public function setSecondaryType(?string $type): void
+    {
+        $type = $type === $this->otherProfessionalType() ? $type : null;
+        $previous = $this->secondary_type;
+        $this->forceFill(['secondary_type' => $type])->save();
+
+        if ($previous && $previous !== $type) {
+            $dropped = $this->terms()->whereHas('dimension', fn (Builder $query) => $query->where('entity', $previous))->pluck('taxonomy_terms.id');
+            $this->terms()->detach($dropped);
+        }
+    }
+
+    /** Profiles listed under a type: their main type or their second one. */
+    public function scopeOfType(Builder $query, string $type): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where($query->qualifyColumn('type'), $type)
+            ->orWhere($query->qualifyColumn('secondary_type'), $type));
+    }
+
     /** Currency for prices, from the base city's country (EUR in Portugal, BRL in Brazil). */
     public function currency(): string
     {
@@ -165,14 +223,12 @@ class Profile extends Model
     /** Selected term ids of one dimension. */
     public function termIdsFor(string $dimensionKey): array
     {
-        $dimension = TaxonomyDimension::for($this->taxonomyEntity(), $dimensionKey)
-            ?? TaxonomyDimension::for('global', $dimensionKey);
+        $dimensionIds = TaxonomyDimension::query()
+            ->whereIn('entity', [...$this->types(), 'global'])
+            ->where('key', $dimensionKey)
+            ->pluck('id');
 
-        if (! $dimension) {
-            return [];
-        }
-
-        return $this->terms()->where('dimension_id', $dimension->id)->pluck('taxonomy_terms.id')->all();
+        return $this->terms()->whereIn('dimension_id', $dimensionIds)->pluck('taxonomy_terms.id')->all();
     }
 
     /** Replace the selected terms of one dimension, keeping the others. */
@@ -189,14 +245,9 @@ class Profile extends Model
         $this->terms()->sync(array_merge($keep, $allowed));
     }
 
-    public function taxonomyEntity(): string
-    {
-        return $this->type;
-    }
-
     public function typeLabel(): string
     {
-        return __('profile_type.'.$this->type);
+        return __('profile_type.'.($this->isCombined() ? self::COMBINED : $this->type));
     }
 
     /**
@@ -254,7 +305,7 @@ class Profile extends Model
         ];
 
         $dimensions = TaxonomyDimension::query()
-            ->where('entity', $this->type)
+            ->whereIn('entity', $this->types())
             ->where('is_active', true)
             ->whereHas('terms', fn ($q) => $q->selectable())
             ->pluck('id');
