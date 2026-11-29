@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Onboarding;
 use App\Livewire\ProfileEditor;
+use App\Models\Association;
 use App\Models\Location;
 use App\Models\Profile;
 use App\Models\TaxonomyDimension;
@@ -152,6 +153,22 @@ class CombinedProfileTest extends TestCase
         $profile->refresh();
         $this->assertNull($profile->secondary_type);
         $this->assertEqualsCanonicalizing([$this->fineLine->id, $tattooSpecialty->id], $profile->terms()->pluck('taxonomy_terms.id')->all());
+    }
+
+    public function test_a_studio_team_card_shows_the_specialties_of_the_main_role_only(): void
+    {
+        $piercer = Profile::factory()->ofType('body_piercer')->visibleIn($this->lisbon)->create(['secondary_type' => 'tattoo_artist']);
+        $piercer->terms()->attach([
+            TaxonomyTerm::factory()->in($this->piercerSpecialties)->create(['name' => ['pt_PT' => 'Microdermal', 'pt_BR' => 'Microdermal']])->id,
+            TaxonomyTerm::factory()->in($this->tattooSpecialties)->create(['name' => ['pt_PT' => 'Cobertura', 'pt_BR' => 'Cobertura']])->id,
+        ]);
+        $studio = Profile::factory()->ofType('studio')->visibleIn($this->lisbon)->create();
+        Association::factory()->between($piercer, $studio)->active()->create();
+
+        $this->get($studio->publicUrl())
+            ->assertOk()
+            ->assertSee('Microdermal')
+            ->assertDontSee('Cobertura');
     }
 
     public function test_studios_cannot_add_a_second_role(): void

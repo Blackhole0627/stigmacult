@@ -6,8 +6,9 @@
 @props(['profile'])
 @php
     $highlightDimension = $profile->type === 'body_piercer' ? 'specialties' : 'styles';
+    // Entity too: a combined profile has "specialties" for both of its roles.
     $highlights = $profile->terms
-        ->filter(fn ($term) => $term->dimension?->key === $highlightDimension)
+        ->filter(fn ($term) => $term->dimension?->entity === $profile->type && $term->dimension->key === $highlightDimension)
         ->take(4)
         ->map(fn ($term) => $term->label());
 @endphp
