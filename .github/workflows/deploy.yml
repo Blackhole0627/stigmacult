@@ -1,0 +1,72 @@
+name: Deploy
+
+# GitHub's runner connects to the server over SSH, so the developer's own
+# machine never talks to the client's VPS directly.
+#
+# Repository secrets:
+#   SSH_HOST         server IP or hostname
+#   SSH_USER         deploy
+#   SSH_KEY          private key whose public half is in /home/deploy/.ssh/authorized_keys
+#   SSH_KNOWN_HOSTS  optional, output of `ssh-keyscan <host>`; scanned on the fly when empty
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  deploy:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+
+    steps:
+      - name: Skip when the server is not configured yet
+        if: env.SSH_HOST == ''
+        run: echo "SSH_HOST secret is empty, nothing to deploy."
+
+      - uses: actions/checkout@v4
+        if: env.SSH_HOST != ''
+
+      - name: Package release
+        if: env.SSH_HOST != ''
+        run: git archive --format=tar.gz -o "stigmacult-${GITHUB_SHA}.tar.gz" HEAD
+
+      - name: Set up SSH
+        if: env.SSH_HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Upload and deploy
+        if: env.SSH_HOST != ''
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          TARBALL="stigmacult-${GITHUB_SHA}.tar.gz"
+          scp -i ~/.ssh/id_deploy "$TARBALL" "$SSH_USER@$SSH_HOST:/tmp/$TARBALL"
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" "tar -xzOf /tmp/$TARBALL docs/deploy/deploy.sh | bash -s /tmp/$TARBALL"
+
+      - name: Smoke check
+        if: env.SSH_HOST != ''
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" "cd /var/www/stigmacult/current && php artisan about --only=environment"

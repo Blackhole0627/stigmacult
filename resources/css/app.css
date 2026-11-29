@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/**/*.php';
+
+/* Stigmacult brand board: Futuristic Underground */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Orbitron', 'Inter', ui-sans-serif, sans-serif;
+
+    --color-ink: #050505;        /* preto profundo */
+    --color-abyss: #0b0d0e;
+    --color-panel: #101314;
+    --color-line: #1f2527;
+    --color-deep: #10343a;       /* teal escuro */
+    --color-steel: #bfc3c7;      /* cinza claro */
+    --color-iron: #565b5e;       /* cinza médio */
+    --color-teal: #00b2a9;       /* teal brilhante */
+    --color-teal-soft: #00b2a91a;
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-ink text-steel font-sans antialiased;
+    }
+
+    h1, h2, h3 {
+        @apply text-white;
+    }
+
+    ::selection {
+        @apply bg-teal text-ink;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@utility display {
+    @apply font-display uppercase tracking-[0.08em];
+}
+
+@utility container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-teal text-ink hover:bg-[#13c7be];
+}
+
+@utility btn-ghost {
+    @apply btn border border-line text-steel hover:border-teal hover:text-white;
+}
+
+@utility card {
+    @apply rounded-2xl border border-line bg-panel;
+}
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-steel;
+}
+
+@utility input {
+    @apply w-full rounded-lg border border-line bg-abyss px-3.5 py-3 text-base text-white placeholder:text-iron focus:border-teal focus:ring-2 focus:ring-teal/30 focus:outline-none sm:text-sm;
+}
+
+@utility chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-abyss px-3 py-1.5 text-sm text-steel;
+}
+
+@utility chip-on {
+    @apply border-teal bg-teal-soft text-white;
+}
+
+@utility error {
+    @apply mt-1.5 text-sm text-red-400;
+}
+
+@utility link {
+    @apply text-teal underline-offset-4 hover:underline;
+}
