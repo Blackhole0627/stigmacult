@@ -161,6 +161,29 @@ return [
         'disk' => env('BACKUP_DISK'),
     ],
 
+    // Official Instagram, linked from the footer.
+    'instagram_url' => 'https://www.instagram.com/stigmacult.official/',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contact form (/{locale}/contato)
+    |--------------------------------------------------------------------------
+    | Messages go to the address set in the admin (Configurações), or to
+    | `default_to`. The chosen subject is put in the email title. Labels live
+    | in lang/*.json as contact_user_type.{key} and contact_subject.{key}.
+    */
+    'contact' => [
+        'default_to' => env('CONTACT_EMAIL', 'contato@stigmacult.com'),
+        'user_types' => ['visitor', 'tattoo_artist', 'body_piercer', 'tattoo_artist_body_piercer', 'studio', 'partner', 'other'],
+        'subjects' => [
+            'general', 'account', 'profile', 'subscriptions', 'payments', 'cancellations', 'technical', 'report',
+            'copyright', 'privacy', 'complaints', 'partnerships', 'press', 'suggestions', 'other',
+        ],
+        'attachment_mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'txt'],
+        'attachment_max_kb' => 10240,
+        'max_per_hour' => 5,
+    ],
+
     'location_types' => [
         'País' => 'country',
         'Estado/DF' => 'state',

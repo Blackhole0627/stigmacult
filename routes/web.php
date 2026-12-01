@@ -10,6 +10,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Livewire\AssociationsManager;
 use App\Livewire\BillingManager;
+use App\Livewire\Contact;
 use App\Livewire\Dashboard;
 use App\Livewire\Directory;
 use App\Livewire\Onboarding;
@@ -45,6 +46,8 @@ Route::prefix('{locale}')->where(['locale' => $localePattern])->group(function (
 
     // "Sou profissional": what the platform offers to artists, piercers and studios.
     Route::get('/profissionais', ProfessionalsController::class)->name('professionals');
+
+    Route::get('/contato', Contact::class)->name('contact');
 
     Route::middleware(['auth'])->group(function () {
         Route::get('/painel', Dashboard::class)->name('dashboard');

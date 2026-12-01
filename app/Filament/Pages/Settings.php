@@ -31,6 +31,7 @@ class Settings extends Page
         $this->form->fill([
             'max_service_cities' => Setting::maxServiceCities(),
             'enabled_locales' => Setting::enabledLocales(),
+            'contact_email' => Setting::get('contact_email') ?: config('stigmacult.contact.default_to'),
         ]);
     }
 
@@ -49,6 +50,11 @@ class Settings extends Page
                         ->options(collect(config('stigmacult.locales'))->map(fn ($l) => $l['name']))
                         ->columns(3)->required(),
                 ]),
+            Section::make('Formulário de contato')->schema([
+                TextInput::make('contact_email')
+                    ->label('Email que recebe as mensagens do formulário de contato')
+                    ->email()->required()->maxLength(190),
+            ]),
         ]);
     }
 
@@ -57,6 +63,7 @@ class Settings extends Page
         $data = $this->form->getState();
         Setting::put('max_service_cities', (int) $data['max_service_cities']);
         Setting::put('enabled_locales', array_values($data['enabled_locales']));
+        Setting::put('contact_email', $data['contact_email']);
 
         Notification::make()->title('Configurações guardadas')->success()->send();
     }

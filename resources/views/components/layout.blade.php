@@ -49,12 +49,6 @@
                 <x-logo class="h-[22px] sm:h-7" />
             </a>
 
-            <nav class="hidden items-center gap-5 text-sm lg:flex" aria-label="{{ __('Explore') }}">
-                @foreach ($directoryTypes as $type)
-                    <a href="{{ \App\Support\DirectoryUrl::make($type) }}" @class(['hover:text-white', 'text-white' => request()->route('directory') === \App\Support\DirectoryUrl::plural($type)])>{{ __('profile_type_plural.'.$type) }}</a>
-                @endforeach
-            </nav>
-
             <nav class="hidden items-center gap-6 text-sm md:flex">
                 @auth
                     <a href="{{ route('dashboard') }}" class="hover:text-white">{{ __('My panel') }}</a>
@@ -81,10 +75,6 @@
 
         <div x-show="open" x-cloak x-transition.opacity class="border-t border-line md:hidden">
             <div class="container-page flex flex-col gap-1 py-4 text-base">
-                @foreach ($directoryTypes as $type)
-                    <a href="{{ \App\Support\DirectoryUrl::make($type) }}" class="py-2 hover:text-white">{{ __('profile_type_plural.'.$type) }}</a>
-                @endforeach
-                <div class="my-2 border-t border-line"></div>
                 @auth
                     <a href="{{ route('dashboard') }}" class="py-2 hover:text-white">{{ __('My panel') }}</a>
                     @if (auth()->user()->is_admin)
@@ -120,6 +110,13 @@
             <div>
                 <x-logo tagline class="h-9" />
                 <p class="mt-4 max-w-xs text-iron">{{ __('Tattoo artists, body piercers and studios in Brazil and Portugal, organised by style, technique and city.') }}</p>
+                <a href="{{ config('stigmacult.instagram_url') }}" target="_blank" rel="noopener noreferrer"
+                   class="mt-5 inline-flex items-center gap-2.5 text-steel transition hover:text-teal" aria-label="{{ __('STIGMACULT on Instagram') }}">
+                    <span class="grid size-10 place-items-center rounded-full border border-line transition hover:border-teal">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                    <span class="text-sm">@@stigmacult.official</span>
+                </a>
             </div>
             <div>
                 <p class="display text-xs text-iron">{{ __('Explore') }}</p>
@@ -146,6 +143,7 @@
             <div class="container-page flex flex-col gap-3 py-5 text-xs text-iron sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <p>© {{ date('Y') }} STIGMACULT</p>
+                    <a href="{{ route('contact') }}" class="hover:text-white">{{ __('Contact') }}</a>
                     @foreach (\App\Models\LegalPage::published() as $legalPage)
                         <a href="{{ $legalPage->url() }}" class="hover:text-white">{{ $legalPage->label(attribute: 'title') }}</a>
                     @endforeach
