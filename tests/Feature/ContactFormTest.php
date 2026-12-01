@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Contact;
 use App\Mail\ContactMessage;
 use App\Models\Setting;
+use App\Support\Countries;
 use App\Support\DirectoryUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -82,6 +83,17 @@ class ContactFormTest extends TestCase
         foreach (['Imprensa e comunicação', 'Maria Silva', 'maria@example.com', 'Portugal', 'Empresa / Parceiro', 'Português (Portugal)', 'somos uma revista.'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
+    }
+
+    public function test_every_country_is_listed_in_each_language_with_the_launch_markets_first(): void
+    {
+        $brazilian = Countries::options('pt_BR');
+        $portuguese = Countries::options('pt_PT');
+
+        $this->assertGreaterThan(240, count($portuguese));
+        $this->assertEqualsCanonicalizing(array_keys($brazilian), array_keys($portuguese));
+        $this->assertSame(['BR', 'PT'], array_slice(array_keys($portuguese), 0, 2));
+        $this->assertSame(['Irã', 'Irão'], [$brazilian['IR'], $portuguese['IR']]);
     }
 
     public function test_the_address_set_in_the_admin_receives_the_messages(): void

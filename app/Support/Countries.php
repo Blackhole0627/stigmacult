@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Locale;
 use ResourceBundle;
 
 /**
@@ -22,12 +23,12 @@ class Countries
     public static function options(?string $locale = null): array
     {
         $locale ??= app()->getLocale();
-        $bundle = ResourceBundle::create($locale, 'ICUDATA-region');
+        // Codes from the English data (a regional bundle such as pt_PT only holds the names that differ),
+        // names through Locale, which falls back along the locale chain.
         $names = [];
-
-        foreach ($bundle['Countries'] ?? [] as $code => $name) {
+        foreach (ResourceBundle::create('en', 'ICUDATA-region')['Countries'] ?? [] as $code => $name) {
             if (preg_match('/^[A-Z]{2}$/', (string) $code) && ! in_array($code, self::NOT_COUNTRIES, true)) {
-                $names[$code] = $name;
+                $names[$code] = Locale::getDisplayRegion('und-'.$code, $locale);
             }
         }
 
