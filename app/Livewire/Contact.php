@@ -66,6 +66,7 @@ class Contact extends Component
             'attachment' => ['nullable', 'file', 'mimes:'.implode(',', $config['attachment_mimes']), 'max:'.$config['attachment_max_kb']],
         ], attributes: [
             'name' => __('Full name'),
+            'email' => __('Email'),
             'country' => __('Country'),
             'userType' => __('I am'),
             'subject' => __('Subject'),

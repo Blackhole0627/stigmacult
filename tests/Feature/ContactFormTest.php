@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings;
 use App\Livewire\Contact;
 use App\Mail\ContactMessage;
 use App\Models\Setting;
+use App\Models\User;
 use App\Support\Countries;
 use App\Support\DirectoryUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,6 +105,19 @@ class ContactFormTest extends TestCase
         $this->filledForm()->call('send')->assertHasNoErrors();
 
         Mail::assertSent(ContactMessage::class, fn (ContactMessage $mail): bool => $mail->hasTo('equipe@stigmacult.com'));
+    }
+
+    public function test_the_admin_changes_the_receiving_address_in_the_settings(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(Settings::class)
+            ->assertSet('data.contact_email', 'contato@stigmacult.com')
+            ->set('data.contact_email', 'equipe@stigmacult.com')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('equipe@stigmacult.com', Setting::get('contact_email'));
     }
 
     public function test_every_field_except_the_attachment_is_required(): void
