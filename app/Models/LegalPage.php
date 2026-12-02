@@ -21,6 +21,9 @@ class LegalPage extends Model
 
     public array $translatable = ['title', 'body'];
 
+    /** Documents a professional accepts with the signup checkbox, in the order of its sentence. */
+    public const SIGNUP_KEYS = ['membership', 'terms', 'authorship'];
+
     protected static function booted(): void
     {
         static::saved(fn () => Cache::forget('legal_pages.published'));
@@ -57,6 +60,19 @@ class LegalPage extends Model
     public static function publishedByKey(string $key): ?self
     {
         return static::published()->firstWhere('key', $key);
+    }
+
+    /**
+     * Version of each signup document as it stands now (its last update), stored with the acceptance.
+     *
+     * @return array<string, string>
+     */
+    public static function signupVersions(): array
+    {
+        return static::published()
+            ->whereIn('key', self::SIGNUP_KEYS)
+            ->mapWithKeys(fn (self $page) => [$page->key => $page->updated_at->toIso8601String()])
+            ->all();
     }
 
     public function url(?string $locale = null): string

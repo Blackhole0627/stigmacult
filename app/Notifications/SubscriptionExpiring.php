@@ -29,7 +29,7 @@ class SubscriptionExpiring extends Notification implements ShouldQueue
         $profile = $this->subscription->profile;
 
         return (new MailMessage)
-            ->subject(trans_choice('{1} :name leaves the directory tomorrow|[2,*] :name leaves the directory in :count days', $this->days, [
+            ->subject(trans_choice('{1} The listing period of :name ends tomorrow|[2,*] The listing period of :name ends in :count days', $this->days, [
                 'name' => $profile->name,
                 'count' => $this->days,
             ]))
@@ -38,7 +38,9 @@ class SubscriptionExpiring extends Notification implements ShouldQueue
                 'name' => $profile->name,
                 'date' => $this->subscription->ends_at->format('d/m/Y'),
             ]))
-            ->line(__('After that the profile stops showing in the search and its page goes offline. Your portfolio and data stay saved.'))
+            ->line(__('If it is not renewed, the profile stays in the search until :date, then its page goes offline. Your portfolio and data stay saved.', [
+                'date' => $this->subscription->visibleUntil()->format('d/m/Y'),
+            ]))
             ->action(__('Renew now'), route('profiles.billing', ['locale' => Locales::url(), 'profile' => $profile->id]))
             ->line(__('Paying early does not lose days. The new period starts when the current one ends.'));
     }

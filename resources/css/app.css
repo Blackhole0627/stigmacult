@@ -104,6 +104,9 @@
     & strong { @apply font-semibold text-white; }
     & blockquote { @apply my-6 border-l-2 border-teal pl-4 text-iron; }
     & hr { @apply my-10 border-line; }
-    & table { @apply mb-6 w-full text-left text-sm; }
-    & th, & td { @apply border border-line px-3 py-2 align-top; }
+    & li p { @apply mb-0; }
+    & table { @apply mb-6 block w-full overflow-x-auto text-left text-sm; }
+    & th, & td { @apply min-w-28 border border-line px-3 py-2 align-top; }
+    & th { @apply font-semibold text-white; }
+    & td p, & th p { @apply mb-0; }
 }

@@ -10,6 +10,9 @@
 | **País** | {{ $countryName }} |
 | **Tipo de usuário** | {{ $userTypeLabel }} |
 | **Idioma do site** | {{ $siteLanguage }} |
+@if ($data['subject'] === 'report')
+| **Declaração de boa-fé** | Sim |
+@endif
 </x-mail::table>
 
 **Mensagem**

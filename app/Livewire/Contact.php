@@ -43,6 +43,9 @@ class Contact extends Component
     /** Honeypot: hidden from people, bots fill it. */
     public string $website = '';
 
+    /** Reports of illegal content must carry a good-faith statement (Terms, clause 7). */
+    public bool $goodFaith = false;
+
     public bool $sent = false;
 
     public function mount(): void
@@ -50,6 +53,12 @@ class Contact extends Component
         $this->email = (string) auth()->user()?->email;
         $this->name = (string) auth()->user()?->name;
         $this->country = (string) array_search(app()->getLocale(), config('stigmacult.country_locale'), true);
+
+        // Links like /pt-pt/contato?assunto=report open with the subject chosen.
+        $subject = (string) request()->query('assunto', '');
+        if (in_array($subject, config('stigmacult.contact.subjects'), true)) {
+            $this->subject = $subject;
+        }
     }
 
     public function send(): void
@@ -63,6 +72,7 @@ class Contact extends Component
             'userType' => ['required', Rule::in($config['user_types'])],
             'subject' => ['required', Rule::in($config['subjects'])],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
+            'goodFaith' => ['accepted_if:subject,report'],
             'attachment' => ['nullable', 'file', 'mimes:'.implode(',', $config['attachment_mimes']), 'max:'.$config['attachment_max_kb']],
         ], attributes: [
             'name' => __('Full name'),
@@ -72,6 +82,8 @@ class Contact extends Component
             'subject' => __('Subject'),
             'message' => __('Message'),
             'attachment' => __('Attachment'),
+        ], messages: [
+            'goodFaith.accepted_if' => __('Confirm the good-faith statement to send a report.'),
         ]);
 
         if ($this->website !== '') {
@@ -104,7 +116,7 @@ class Contact extends Component
         }
 
         RateLimiter::hit($limiterKey, 3600);
-        $this->reset('name', 'email', 'userType', 'subject', 'message', 'attachment');
+        $this->reset('name', 'email', 'userType', 'subject', 'message', 'attachment', 'goodFaith');
         $this->sent = true;
     }
 

@@ -105,7 +105,7 @@ class AssociationTest extends TestCase
     public function test_links_to_profiles_that_are_not_public_are_not_shown(): void
     {
         Association::factory()->between($this->artist, $this->studio)->active()->create();
-        $this->studio->subscriptions()->update(['ends_at' => now()->subDay()]);
+        $this->studio->subscriptions()->update(['ends_at' => now()->subDays(8)]);
 
         $this->get($this->artist->publicUrl('pt_PT'))->assertOk()->assertDontSee('Atelier Norte');
     }

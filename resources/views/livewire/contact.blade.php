@@ -53,7 +53,7 @@
 
                 <div>
                     <label class="label" for="contact-subject">{{ __('Subject') }} *</label>
-                    <select id="contact-subject" wire:model="subject" class="input" required>
+                    <select id="contact-subject" wire:model.live="subject" class="input" required>
                         <option value="">{{ __('Choose') }}</option>
                         @foreach ($subjects as $key)
                             <option value="{{ $key }}">{{ __('contact_subject.'.$key) }}</option>
@@ -67,6 +67,17 @@
                     <textarea id="contact-message" wire:model="message" rows="6" class="input" maxlength="5000" required></textarea>
                     @error('message') <p class="error">{{ $message }}</p> @enderror
                 </div>
+
+                @if ($subject === 'report')
+                    <div class="sm:col-span-2">
+                        <p class="text-sm text-iron">{{ __('Tell us the address (link) of the content, why you think it is illegal, and your name and email.') }}</p>
+                        <label class="mt-3 flex items-start gap-3 text-sm">
+                            <input type="checkbox" wire:model="goodFaith" class="mt-0.5 size-5 shrink-0 accent-teal">
+                            <span>{{ __('I declare in good faith that the information in this report is accurate and complete.') }}</span>
+                        </label>
+                        @error('goodFaith') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+                @endif
 
                 <div class="sm:col-span-2">
                     <label class="label" for="contact-attachment">{{ __('Attachment') }} <span class="font-normal text-iron">({{ __('optional') }})</span></label>

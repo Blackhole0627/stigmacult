@@ -61,6 +61,7 @@ class UserResource extends Resource
                     ->state(fn (User $r) => $r->email_verified_at !== null),
                 IconColumn::make('is_admin')->label('Admin')->boolean(),
                 TextColumn::make('created_at')->label('Criada')->date('d/m/Y')->sortable(),
+                TextColumn::make('legal_accepted_at')->label('Aceitou os termos')->dateTime('d/m/Y H:i')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([TernaryFilter::make('is_admin')->label('Administradores')])
             ->recordActions([EditAction::make()])

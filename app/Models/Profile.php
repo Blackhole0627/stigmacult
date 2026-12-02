@@ -206,12 +206,12 @@ class Profile extends Model
 
     /**
      * Public visibility rule (client decision + spreadsheet V4-008/V4-020):
-     * published, active subscription, and base city in an open market.
+     * published, active subscription (or within the tolerance days after it), and base city in an open market.
      */
     public function scopePubliclyVisible(Builder $query): void
     {
         $query->where($query->qualifyColumn('status'), 'published')
-            ->whereHas('subscriptions', fn ($q) => $q->current())
+            ->whereHas('subscriptions', fn ($q) => $q->keepsProfileVisible())
             ->whereHas('baseLocation', fn ($q) => $q->where('effective_open', true)->where('is_active', true));
     }
 

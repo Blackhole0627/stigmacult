@@ -56,16 +56,25 @@
                         <input id="password_confirmation" type="password" wire:model="password_confirmation" class="input" autocomplete="new-password">
                     </div>
                 </div>
-                <label class="flex items-start gap-3 text-sm">
-                    <input type="checkbox" wire:model="acceptTerms" class="mt-0.5 size-5 accent-teal">
-                    @php($terms = \App\Models\LegalPage::publishedByKey('terms'))
-                    @php($privacy = \App\Models\LegalPage::publishedByKey('privacy'))
-                    <span>{!! __('I accept the :terms and the :privacy.', [
-                        'terms' => $terms ? '<a href="'.e($terms->url()).'" target="_blank" class="link">'.e(__('terms of use')).'</a>' : e(__('terms of use')),
-                        'privacy' => $privacy ? '<a href="'.e($privacy->url()).'" target="_blank" class="link">'.e(__('privacy policy')).'</a>' : e(__('privacy policy')),
-                    ]) !!}</span>
-                </label>
-                @error('acceptTerms') <p class="error">{{ $message }}</p> @enderror
+                @php
+                    $legalLink = function (string $key, string $label): string {
+                        $page = \App\Models\LegalPage::publishedByKey($key);
+
+                        return $page ? '<a href="'.e($page->url()).'" target="_blank" class="link">'.e($label).'</a>' : e($label);
+                    };
+                @endphp
+                <div>
+                    <label class="flex items-start gap-3 text-sm">
+                        <input type="checkbox" wire:model="acceptTerms" class="mt-0.5 size-5 shrink-0 accent-teal">
+                        <span>{!! __('I declare that I have read and accept the :membership, the :terms and the :authorship of STIGMACULT.', [
+                            'membership' => $legalLink('membership', __('Professional Membership Agreement')),
+                            'terms' => $legalLink('terms', __('Terms and Conditions of Use')),
+                            'authorship' => $legalLink('authorship', __('Authorship and Responsibility Statement')),
+                        ]) !!}</span>
+                    </label>
+                    @error('acceptTerms') <p class="error">{{ $message }}</p> @enderror
+                    <p class="mt-2 pl-8 text-xs text-iron">{!! __('Learn how we handle your data in the :privacy.', ['privacy' => $legalLink('privacy', __('Privacy Policy'))]) !!}</p>
+                </div>
             @endguest
 
             <div class="flex flex-col-reverse items-center gap-4 pt-2 sm:flex-row sm:justify-between">

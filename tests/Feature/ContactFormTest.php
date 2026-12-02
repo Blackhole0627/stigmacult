@@ -133,6 +133,20 @@ class ContactFormTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_a_report_link_opens_with_the_subject_and_needs_the_good_faith_statement(): void
+    {
+        $this->get('/pt-br/contato?assunto=report')->assertOk()
+            ->assertSee('Declaro de boa-fé que as informações desta denúncia são exatas e completas.');
+        Livewire::withQueryParams(['assunto' => 'report'])->test(Contact::class)->assertSet('subject', 'report');
+        Livewire::withQueryParams(['assunto' => 'hacking'])->test(Contact::class)->assertSet('subject', '');
+
+        $this->filledForm()->set('subject', 'report')->call('send')->assertHasErrors(['goodFaith' => 'accepted_if']);
+        Mail::assertNothingSent();
+
+        $this->filledForm()->set('subject', 'report')->set('goodFaith', true)->call('send')->assertHasNoErrors();
+        Mail::assertSent(ContactMessage::class, fn (ContactMessage $mail): bool => $mail->hasSubject('[Contato] Denúncia de perfil ou conteúdo · Maria Silva'));
+    }
+
     public function test_bots_and_floods_are_not_emailed(): void
     {
         $this->filledForm()->set('website', 'http://spam.example')->call('send')->assertSet('sent', true);

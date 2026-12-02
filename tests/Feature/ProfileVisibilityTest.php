@@ -47,11 +47,13 @@ class ProfileVisibilityTest extends TestCase
         $this->get('/pt-pt/tatuador/'.$profile->slug)->assertNotFound();
     }
 
-    public function test_an_expired_subscription_hides_the_profile_but_keeps_it(): void
+    public function test_an_expired_subscription_hides_the_profile_after_the_tolerance_days_but_keeps_it(): void
     {
         $profile = Profile::factory()->visibleIn($this->city)->create();
-        $profile->subscriptions()->update(['ends_at' => now()->subMinute()]);
+        $profile->subscriptions()->update(['ends_at' => now()->subDays(6)]);
+        $this->get('/pt-pt/tatuador/'.$profile->slug)->assertOk();
 
+        $profile->subscriptions()->update(['ends_at' => now()->subDays(7)->subMinute()]);
         $this->get('/pt-pt/tatuador/'.$profile->slug)->assertNotFound();
         $this->assertModelExists($profile);
     }

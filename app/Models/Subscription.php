@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One subscription period of a profile. Renewal is always manual
@@ -42,5 +43,27 @@ class Subscription extends Model
         $query->where('status', 'active')
             ->where('starts_at', '<=', now())
             ->where('ends_at', '>', now());
+    }
+
+    /**
+     * Periods that keep a profile public: the current ones plus the tolerance days after
+     * the end (membership agreement, clause 4).
+     */
+    public function scopeKeepsProfileVisible(Builder $query): void
+    {
+        $query->where('status', 'active')
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now()->subDays(self::graceDays()));
+    }
+
+    public static function graceDays(): int
+    {
+        return max(0, (int) config('stigmacult.subscription_grace_days'));
+    }
+
+    /** When the profile actually leaves the directory if nothing is renewed. */
+    public function visibleUntil(): Carbon
+    {
+        return $this->ends_at->copy()->addDays(self::graceDays());
     }
 }

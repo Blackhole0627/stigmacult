@@ -33,13 +33,42 @@ class LegalPagesTest extends TestCase
         return LegalPage::query()->where('key', $key)->firstOrFail();
     }
 
-    public function test_the_three_pages_exist_empty_and_stay_hidden_until_they_have_text(): void
+    public function test_the_pages_exist_empty_and_stay_hidden_until_they_have_text(): void
     {
-        $this->assertSame(['terms', 'privacy', 'legal'], LegalPage::query()->ordered()->pluck('key')->all());
+        $this->assertSame(['terms', 'privacy', 'legal', 'cookies', 'membership', 'authorship'], LegalPage::query()->ordered()->pluck('key')->all());
 
         $this->get('/pt-br/legal/termos')->assertNotFound();
+        $this->get('/pt-br/legal/contrato-de-adesao')->assertNotFound();
         $this->get('/pt-br')->assertOk()->assertDontSee('/pt-br/legal/termos')->assertSee('Livro de Reclamações');
-        Livewire::test(Onboarding::class)->assertSee('Aceito os termos de uso e a política de privacidade.');
+        Livewire::test(Onboarding::class)
+            ->assertSee('Declaro que li e aceito o Contrato de Adesão Profissional, os Termos e Condições de Uso e a Declaração de Autoria e Responsabilidade do STIGMACULT.')
+            ->assertSee('Saiba como tratamos seus dados na Política de Privacidade.');
+    }
+
+    public function test_signup_records_when_and_which_version_of_the_documents_was_accepted(): void
+    {
+        $this->page('membership')->update(['body' => ['pt_PT' => '<p>Contrato.</p>']]);
+        $this->page('authorship')->update(['body' => ['pt_PT' => '<p>Declaração.</p>']]);
+        $this->freezeSecond();
+
+        Livewire::test(Onboarding::class)
+            ->assertSeeHtml('href="'.route('legal', ['page' => 'contrato-de-adesao']).'"')
+            ->assertSeeHtml('href="'.route('legal', ['page' => 'declaracao-de-autoria']).'"')
+            ->set('type', 'tattoo_artist')
+            ->set('name', 'Ana Tattoo')
+            ->set('email', 'ana@example.com')
+            ->set('password', 'segredo-forte-2026')
+            ->set('password_confirmation', 'segredo-forte-2026')
+            ->set('acceptTerms', true)
+            ->call('saveAccount')
+            ->assertHasNoErrors();
+
+        $user = User::query()->where('email', 'ana@example.com')->sole();
+        $this->assertEquals(now(), $user->legal_accepted_at);
+        $this->assertSame([
+            'membership' => $this->page('membership')->updated_at->toIso8601String(),
+            'authorship' => $this->page('authorship')->updated_at->toIso8601String(),
+        ], $user->legal_versions);
     }
 
     public function test_a_page_with_text_is_public_linked_and_sanitised(): void
@@ -58,7 +87,18 @@ class LegalPagesTest extends TestCase
         $this->get('/pt-br')->assertSee(route('legal', ['page' => 'termos']));
         Livewire::test(Onboarding::class)
             ->assertSeeHtml('href="'.route('legal', ['page' => 'termos']).'"')
-            ->assertSee('política de privacidade');
+            ->assertSee('Política de Privacidade');
+    }
+
+    public function test_links_between_the_texts_open_in_the_language_being_read(): void
+    {
+        $this->page('terms')->update(['body' => ['pt_PT' => '<p>Ver a <a href="/pt-pt/legal/privacidade">Política de Privacidade</a>, o <a href="https://stigmacult.com/pt-pt/contato?assunto=report">formulário</a> e <a href="https://example.com/pt-pt/x">outro site</a>.</p>']]);
+
+        $this->get('/pt-br/legal/termos')->assertOk()
+            ->assertSeeHtml('href="/pt-br/legal/privacidade"')
+            ->assertSeeHtml('href="/pt-br/contato?assunto&#61;report"')
+            ->assertSeeHtml('href="https://example.com/pt-pt/x"');
+        $this->get('/pt-pt/legal/termos')->assertSeeHtml('href="/pt-pt/legal/privacidade"');
     }
 
     public function test_the_admin_writes_the_text(): void

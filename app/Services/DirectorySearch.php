@@ -81,13 +81,20 @@ class DirectorySearch
     }
 
     /**
-     * Results in the public order, with what the cards need.
+     * Results in the public order, with what the cards need: with a place searched, profiles
+     * based there come before those that only serve it; then the most complete profiles,
+     * then the most recently published. Payment never changes the order.
      *
      * @return Collection<int, Profile>
      */
     public function results(int $limit): Collection
     {
         return $this->query()
+            ->when($this->location, function (Builder $query) {
+                $basedHere = Location::query()->select('locations.id');
+                self::within($basedHere, $this->location);
+                $query->orderByRaw('case when profiles.base_location_id in ('.$basedHere->toSql().') then 0 else 1 end', $basedHere->getBindings());
+            })
             ->with([
                 'baseLocation.parent.parent',
                 'featuredWork.images',

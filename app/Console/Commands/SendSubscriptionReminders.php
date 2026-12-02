@@ -26,7 +26,7 @@ class SendSubscriptionReminders extends Command
 
         $ending = Subscription::query()
             ->where('status', 'active')
-            ->where('ends_at', '>', now()->subDays(3))
+            ->where('ends_at', '>', now()->subDays(Subscription::graceDays() + 3))
             ->where('ends_at', '<=', now()->addDays(max(self::REMINDER_DAYS)))
             ->with('profile.user')
             ->get();
@@ -40,7 +40,8 @@ class SendSubscriptionReminders extends Command
             $reminders = $subscription->meta['reminders'] ?? [];
 
             if ($subscription->ends_at->isPast()) {
-                if (! in_array('expired', $reminders, true)) {
+                // During the tolerance days the profile is still public: the last email goes out when it leaves.
+                if ($subscription->visibleUntil()->isPast() && ! in_array('expired', $reminders, true)) {
                     $profile->user->notify(new SubscriptionExpired($subscription));
                     $this->remember($subscription, 'expired');
                     $sent++;

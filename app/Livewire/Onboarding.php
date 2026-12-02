@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Livewire\Concerns\EditsProfileData;
+use App\Models\LegalPage;
 use App\Models\Profile;
 use App\Models\TaxonomyDimension;
 use App\Models\TaxonomyTerm;
@@ -167,6 +168,8 @@ class Onboarding extends Component
                     'email' => strtolower(trim($this->email)),
                     'password' => $this->password,
                     'locale' => app()->getLocale(),
+                    'legal_accepted_at' => now(),
+                    'legal_versions' => LegalPage::signupVersions(),
                 ]);
                 event(new Registered($user));
                 Auth::login($user);

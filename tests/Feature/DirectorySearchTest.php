@@ -123,6 +123,18 @@ class DirectorySearchTest extends TestCase
         $this->assertSame(['Picked the family', 'Picked the sub-item'], $this->names(new DirectorySearch('tattoo_artist', termIds: [$fineLine->id])));
     }
 
+    public function test_profiles_based_in_the_searched_place_come_before_those_that_only_serve_it(): void
+    {
+        $visitor = $this->artist($this->porto, name: 'Serves Lisbon');
+        $visitor->forceFill(['completeness' => 100])->save();
+        $visitor->serviceAreas()->attach($this->lisbon->id, ['sort_order' => 0]);
+        $this->artist($this->lisbon, name: 'Based in Lisbon')->forceFill(['completeness' => 30])->save();
+
+        $this->assertSame(['Based in Lisbon', 'Serves Lisbon'], (new DirectorySearch('tattoo_artist', $this->lisbon))->results(10)->pluck('name')->all());
+        $this->assertSame(['Based in Lisbon', 'Serves Lisbon'], (new DirectorySearch('tattoo_artist', $this->lisbonDistrict))->results(10)->pluck('name')->all());
+        $this->assertSame(['Serves Lisbon', 'Based in Lisbon'], (new DirectorySearch('tattoo_artist'))->results(10)->pluck('name')->all());
+    }
+
     public function test_order_never_depends_on_the_plan(): void
     {
         $complete = $this->artist($this->lisbon, name: 'Complete');

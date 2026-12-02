@@ -58,9 +58,24 @@ class SubscriptionRemindersTest extends TestCase
         Notification::assertSentTo($this->profile->user, SubscriptionExpiring::class, fn ($notification) => $notification->days === 1);
     }
 
-    public function test_an_ended_period_sends_one_last_email(): void
+    public function test_the_profile_stays_public_during_the_tolerance_days_without_the_last_email(): void
     {
         $this->periodEndingIn(-5);
+        Location::query()->update(['effective_open' => true, 'is_active' => true]);
+
+        $this->artisan('stigmacult:subscription-reminders')->assertSuccessful();
+
+        Notification::assertNothingSent();
+        $this->assertTrue($this->profile->isPubliclyVisible());
+        $this->assertFalse($this->profile->hasActiveSubscription());
+
+        $this->travel(7)->days();
+        $this->assertFalse($this->profile->isPubliclyVisible());
+    }
+
+    public function test_the_end_of_the_tolerance_sends_one_last_email(): void
+    {
+        $this->periodEndingIn(-(7 * 24 + 5));
 
         $this->artisan('stigmacult:subscription-reminders')->assertSuccessful();
         $this->artisan('stigmacult:subscription-reminders')->assertSuccessful();
@@ -92,7 +107,7 @@ class SubscriptionRemindersTest extends TestCase
         app()->setLocale($this->profile->user->preferredLocale());
         $mail = (new SubscriptionExpiring($subscription, 2))->toMail($this->profile->user);
 
-        $this->assertStringContainsString('sai do diretório dentro de 2 dias', $mail->subject);
+        $this->assertStringContainsString("O período de {$this->profile->name} termina daqui a 2 dias", $mail->subject);
         $this->assertStringContainsString('/pt-pt/painel/perfil/'.$this->profile->id.'/assinatura', $mail->actionUrl);
     }
 }

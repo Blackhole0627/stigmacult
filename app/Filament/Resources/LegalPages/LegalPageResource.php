@@ -22,7 +22,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * Terms, privacy policy and legal information. The three pages already exist;
+ * Legal texts (terms, privacy, legal information, cookies, membership agreement, authorship statement). The pages already exist;
  * the admin only pastes or writes the text. A page goes public, with a link in
  * the footer, once it has text.
  */

@@ -161,6 +161,9 @@ return [
         'disk' => env('BACKUP_DISK'),
     ],
 
+    // Days an expired profile stays public before it leaves the directory (membership agreement, clause 4).
+    'subscription_grace_days' => 7,
+
     // Official Instagram, linked from the footer.
     'instagram_url' => 'https://www.instagram.com/stigmacult.official/',
 
